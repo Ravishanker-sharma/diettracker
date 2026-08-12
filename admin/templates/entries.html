@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Entries (latest 200)</h2>
+<table>
+  <tr><th>Date</th><th>User</th><th>Status</th><th>Message</th><th>AI Response</th></tr>
+  {% for e in entries %}
+  <tr>
+    <td>{{ e.entry_date }}</td>
+    <td>{{ e.user.name or e.user.telegram_id }}</td>
+    <td><span class="badge {{ e.status }}">{{ e.status }}</span></td>
+    <td style="max-width:220px">{{ e.user_message or "-" }}</td>
+    <td style="max-width:280px">{{ e.ai_response or "-" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

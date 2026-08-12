@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+  <div class="card">{% for m in messages %}<div>{{ m }}</div>{% endfor %}</div>
+  {% endif %}
+{% endwith %}
+<div class="card">
+  <h2>Add user</h2>
+  <form method="post">
+    <p>Telegram ID<input type="text" name="telegram_id" required></p>
+    <p>Name<input type="text" name="name"></p>
+    <button type="submit">Add</button>
+  </form>
+  <p style="font-size:12px;color:#666">Tip: user can also self-register by sending /start to the bot.</p>
+</div>
+
+<table>
+  <tr><th>ID</th><th>Telegram ID</th><th>Name</th><th>Active</th><th></th><th>Send message</th></tr>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.id }}</td>
+    <td>{{ u.telegram_id }}</td>
+    <td>{{ u.name or "-" }}</td>
+    <td>{{ "Yes" if u.is_active else "No" }}</td>
+    <td>
+      <form class="inline" method="post" action="{{ url_for('toggle_user', user_id=u.id) }}">
+        <button class="small" type="submit">{{ "Deactivate" if u.is_active else "Activate" }}</button>
+      </form>
+    </td>
+    <td>
+      <form class="inline" method="post" action="{{ url_for('message_user', user_id=u.id) }}" style="display:flex; gap:4px;">
+        <input type="text" name="text" placeholder="Custom message..." required style="width:180px">
+        <button class="small" type="submit">Send</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

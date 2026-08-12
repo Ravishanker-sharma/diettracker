@@ -24,12 +24,11 @@ site is for admin use only (manage users, AI prompt/model, view logs).
 ## Termux setup
 
 DB is hosted remotely (e.g. Aiven), so no local Postgres server is needed on the
-phone — just the `libpq` client library, which the `postgresql` Termux package
-provides.
+phone at all.
 
 ```bash
 pkg update && pkg upgrade
-pkg install python postgresql git
+pkg install python git
 
 cd diettracker
 python -m venv venv
@@ -37,10 +36,14 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-`requirements.txt` installs plain `psycopg` (pure-Python driver — no C compiling, no
-`pg_config` needed, avoids the missing-wheel/toolchain issues `psycopg[binary]` and
-`psycopg[c]` hit on Termux/ARM). It still loads the `libpq` shared library from the
-`postgresql` package above at runtime via ctypes.
+`requirements.txt` uses `pg8000`, a pure-Python Postgres driver with **no native
+dependency at all** — no `libpq`, no `pg_config`, no C compiling. This was chosen
+after `psycopg[binary]` (no ARM wheel), `psycopg[c]` (needs `pg_config`, not present
+even with the `postgresql` package), and plain `psycopg` (can't locate `libpq.so` —
+Termux has no `ldconfig`, which `ctypes.util.find_library` depends on) all failed on
+Termux in different ways. SSL (required by Aiven) is enabled via `ssl_context=True`
+in `db/models.py`'s `create_engine(..., connect_args=...)` rather than a `sslmode=`
+query param, since `pg8000` doesn't understand that psycopg-style option.
 
 ```bash
 cp .env.example .env

@@ -61,5 +61,5 @@ class Setting(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-engine = create_engine(config.DATABASE_URL, pool_pre_ping=True)
+engine = create_engine(config.DATABASE_URL, pool_pre_ping=True, connect_args={"ssl_context": True})
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)

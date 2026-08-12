@@ -15,7 +15,7 @@ DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
 
 DATABASE_URL = os.environ.get(
     "DATABASE_URL",
-    f"postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}",
+    f"postgresql+pg8000://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}",
 )
 
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "admin")

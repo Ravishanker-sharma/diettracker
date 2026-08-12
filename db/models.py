@@ -1,4 +1,5 @@
 import datetime as dt
+from typing import Optional
 
 from sqlalchemy import (
     BigInteger,
@@ -26,7 +27,7 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
-    name: Mapped[str | None] = mapped_column(String)
+    name: Mapped[Optional[str]] = mapped_column(String)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
@@ -42,12 +43,12 @@ class Entry(Base):
     entry_date: Mapped[dt.date] = mapped_column(Date, nullable=False)
     status: Mapped[str] = mapped_column(String, default="pending", nullable=False)
 
-    prompt_sent_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    reminder_sent_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    user_message: Mapped[str | None] = mapped_column(Text)
-    ai_response: Mapped[str | None] = mapped_column(Text)
-    responded_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    processed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    prompt_sent_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime(timezone=True))
+    reminder_sent_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime(timezone=True))
+    user_message: Mapped[Optional[str]] = mapped_column(Text)
+    ai_response: Mapped[Optional[str]] = mapped_column(Text)
+    responded_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime(timezone=True))
+    processed_at: Mapped[Optional[dt.datetime]] = mapped_column(DateTime(timezone=True))
 
     user: Mapped["User"] = relationship(back_populates="entries")
 
@@ -56,7 +57,7 @@ class Setting(Base):
     __tablename__ = "settings"
 
     key: Mapped[str] = mapped_column(String, primary_key=True)
-    value: Mapped[str | None] = mapped_column(Text)
+    value: Mapped[Optional[str]] = mapped_column(Text)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

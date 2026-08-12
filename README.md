@@ -25,7 +25,7 @@ site is for admin use only (manage users, AI prompt/model, view logs).
 
 ```bash
 pkg update && pkg upgrade
-pkg install python postgresql libpq git
+pkg install python postgresql libpq clang git
 
 # start postgres
 initdb $PREFIX/var/lib/postgresql   # first time only
@@ -39,14 +39,13 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-If `psycopg[binary]` fails to install (no prebuilt wheel for your Termux/ARM build),
-fall back to the pure-Python driver instead — it talks to the same `libpq` installed
-above:
+`requirements.txt` installs `psycopg[c]`, which compiles against the `libpq`/`clang`
+packages installed above (no prebuilt-wheel issues like `psycopg[binary]` has on
+Termux/ARM). If it still fails for any reason, fall back to the pure-Python driver:
 
 ```bash
 pip uninstall psycopg
-pip install "psycopg[c]"   # compiles against libpq headers, or:
-pip install psycopg        # pure-python, slower but always works
+pip install psycopg   # pure-python, slower but always works, still needs libpq installed
 ```
 
 ```bash

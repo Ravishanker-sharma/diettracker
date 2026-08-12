@@ -1,6 +1,6 @@
 python-telegram-bot[job-queue]==21.6
 SQLAlchemy==2.0.35
-psycopg[binary]==3.2.3
+psycopg[c]==3.2.3
 python-dotenv==1.0.1
 requests==2.32.3
 pytz==2024.2

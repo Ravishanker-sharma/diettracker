@@ -2,6 +2,7 @@ import functools
 
 import requests
 from flask import Flask, flash, redirect, render_template, request, session as flask_session, url_for
+from sqlalchemy.orm import joinedload
 
 import config
 from db import Entry, SessionLocal, Setting, User, apply_schema
@@ -84,6 +85,27 @@ def create_app():
                 db.commit()
         return redirect(url_for("users"))
 
+    @app.route("/users/<int:user_id>/edit", methods=["POST"])
+    @login_required
+    def edit_user(user_id):
+        name = request.form.get("name", "").strip()[:20]
+        with SessionLocal() as db:
+            user = db.get(User, user_id)
+            if user:
+                user.name = name or None
+                db.commit()
+        return redirect(url_for("users"))
+
+    @app.route("/users/<int:user_id>/delete", methods=["POST"])
+    @login_required
+    def delete_user(user_id):
+        with SessionLocal() as db:
+            user = db.get(User, user_id)
+            if user:
+                db.delete(user)
+                db.commit()
+        return redirect(url_for("users"))
+
     @app.route("/users/<int:user_id>/message", methods=["POST"])
     @login_required
     def message_user(user_id):
@@ -100,7 +122,11 @@ def create_app():
     def entries():
         with SessionLocal() as db:
             all_entries = (
-                db.query(Entry).order_by(Entry.entry_date.desc(), Entry.id.desc()).limit(200).all()
+                db.query(Entry)
+                .options(joinedload(Entry.user))
+                .order_by(Entry.entry_date.desc(), Entry.id.desc())
+                .limit(200)
+                .all()
             )
         return render_template("entries.html", entries=all_entries)
 

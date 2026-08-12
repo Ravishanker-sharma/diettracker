@@ -16,16 +16,27 @@
 </div>
 
 <table>
-  <tr><th>ID</th><th>Telegram ID</th><th>Name</th><th>Active</th><th></th><th>Send message</th></tr>
+  <tr><th>ID</th><th>Telegram ID</th><th>Name</th><th>Active</th><th></th><th></th><th>Send message</th><th></th></tr>
   {% for u in users %}
   <tr>
     <td>{{ u.id }}</td>
     <td>{{ u.telegram_id }}</td>
-    <td>{{ u.name or "-" }}</td>
+    <td>
+      <form class="inline" method="post" action="{{ url_for('edit_user', user_id=u.id) }}" style="display:flex; gap:4px;">
+        <input type="text" name="name" value="{{ u.name or '' }}" maxlength="20" style="width:110px">
+        <button class="small" type="submit">Save</button>
+      </form>
+    </td>
     <td>{{ "Yes" if u.is_active else "No" }}</td>
     <td>
       <form class="inline" method="post" action="{{ url_for('toggle_user', user_id=u.id) }}">
         <button class="small" type="submit">{{ "Deactivate" if u.is_active else "Activate" }}</button>
+      </form>
+    </td>
+    <td>
+      <form class="inline" method="post" action="{{ url_for('delete_user', user_id=u.id) }}"
+            onsubmit="return confirm('Delete this user and all their entries? This cannot be undone.');">
+        <button class="small" type="submit" style="background:#dc2626">Delete</button>
       </form>
     </td>
     <td>

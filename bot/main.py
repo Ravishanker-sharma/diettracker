@@ -19,6 +19,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("bot")
 
 IST = pytz.timezone(config.TIMEZONE)
+MAX_NAME_LENGTH = 20
 
 HISTORY_BUTTON = InlineKeyboardMarkup([[InlineKeyboardButton("📊 View today's summary", callback_data="history")]])
 
@@ -34,14 +35,21 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     with SessionLocal() as session:
         user = session.query(User).filter_by(telegram_id=tg_user.id).one_or_none()
         if not user:
-            user = User(telegram_id=tg_user.id, name=tg_user.full_name)
+            user = User(telegram_id=tg_user.id)
             session.add(user)
             session.commit()
-    await update.message.reply_text(
-        "Welcome! You're registered. Every evening I'll ask what you ate, any exercise, "
-        "and other activities — just reply in one message and I'll log + summarize it for you.\n\n"
-        "Use /today anytime to see today's summary."
-    )
+        awaiting_name = user.awaiting_name
+
+    if awaiting_name:
+        await update.message.reply_text(
+            f"Welcome! What should I call you? (max {MAX_NAME_LENGTH} characters)"
+        )
+    else:
+        await update.message.reply_text(
+            f"Welcome back, {user.name}! Every evening I'll ask what you ate, any exercise, "
+            "and other activities — just reply in one message and I'll log + summarize it for you.\n\n"
+            "Use /today anytime to see today's summary."
+        )
 
 
 async def today_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -85,6 +93,18 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         user = session.query(User).filter_by(telegram_id=tg_user.id).one_or_none()
         if not user:
             await update.message.reply_text("Please send /start first to register.")
+            return
+
+        if user.awaiting_name:
+            name = text.strip()[:MAX_NAME_LENGTH]
+            user.name = name
+            user.awaiting_name = False
+            session.commit()
+            await update.message.reply_text(
+                f"Nice to meet you, {name}! Every evening I'll ask what you ate, any exercise, "
+                "and other activities — just reply in one message and I'll log + summarize it for you.\n\n"
+                "Use /today anytime to see today's summary."
+            )
             return
 
         date = today_ist()

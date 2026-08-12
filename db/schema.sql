@@ -4,9 +4,15 @@ CREATE TABLE IF NOT EXISTS users (
     id              SERIAL PRIMARY KEY,
     telegram_id     BIGINT UNIQUE NOT NULL,
     name            TEXT,
+    awaiting_name   BOOLEAN NOT NULL DEFAULT TRUE,
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- migration for pre-existing installs: add the column if it's missing,
+-- and don't re-prompt users who already have a name on file
+ALTER TABLE users ADD COLUMN IF NOT EXISTS awaiting_name BOOLEAN NOT NULL DEFAULT TRUE;
+UPDATE users SET awaiting_name = FALSE WHERE name IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS entries (
     id                SERIAL PRIMARY KEY,

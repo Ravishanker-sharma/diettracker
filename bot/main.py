@@ -13,7 +13,7 @@ from telegram.ext import (
 import pytz
 
 import config
-from db import Entry, SessionLocal, User, get_setting
+from db import Entry, SessionLocal, User, apply_schema, get_setting
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("bot")
@@ -192,6 +192,8 @@ def schedule_jobs(app: Application):
 
 
 def main():
+    apply_schema()
+
     app = Application.builder().token(config.TELEGRAM_BOT_TOKEN).build()
 
     app.add_handler(CommandHandler("start", start))

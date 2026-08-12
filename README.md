@@ -12,6 +12,9 @@ site is for admin use only (manage users, AI prompt/model, view logs).
   a single admin username/password from `.env` — no per-Telegram-user login needed.
 - **db/** — SQLAlchemy models + `schema.sql`. Three tables: `users`, `entries`, `settings`.
 - Both processes talk to the same PostgreSQL DB and can run/restart independently.
+- `db/apply_schema()` runs `schema.sql` automatically on every startup of either
+  process (bot and admin) — it's all `IF NOT EXISTS`/idempotent, so no manual
+  migration step is needed even when the schema changes.
 
 ## Schema
 
@@ -48,9 +51,10 @@ query param, since `pg8000` doesn't understand that psycopg-style option.
 ```bash
 cp .env.example .env
 # edit .env: TELEGRAM_BOT_TOKEN, DB_PASSWORD, ADMIN_USERNAME/PASSWORD
-
-psql -U diettracker -d diettracker -f db/schema.sql
 ```
+
+No manual schema step needed — tables are created/migrated automatically the first
+time you start the bot or admin site (see `db/apply_schema()` above).
 
 ## Running
 
@@ -72,7 +76,6 @@ Install the **Termux:Boot** app (F-Droid/Play), then create
 ```bash
 #!/data/data/com.termux/files/usr/bin/bash
 termux-wake-lock
-pg_ctl -D $PREFIX/var/lib/postgresql start
 cd ~/diettracker
 tmux new -s bot -d './run_bot.sh'
 tmux new -s admin -d './run_admin.sh'

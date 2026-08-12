@@ -4,7 +4,7 @@ import requests
 from flask import Flask, flash, redirect, render_template, request, session as flask_session, url_for
 
 import config
-from db import Entry, SessionLocal, Setting, User
+from db import Entry, SessionLocal, Setting, User, apply_schema
 
 
 def send_telegram_message(chat_id: int, text: str) -> tuple[bool, str]:
@@ -21,6 +21,8 @@ def send_telegram_message(chat_id: int, text: str) -> tuple[bool, str]:
 
 
 def create_app():
+    apply_schema()
+
     app = Flask(__name__)
     app.secret_key = config.ADMIN_SECRET_KEY
 

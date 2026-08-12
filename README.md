@@ -23,15 +23,13 @@ site is for admin use only (manage users, AI prompt/model, view logs).
 
 ## Termux setup
 
+DB is hosted remotely (e.g. Aiven), so no local Postgres server is needed on the
+phone — just the `libpq` client library, which the `postgresql` Termux package
+provides.
+
 ```bash
 pkg update && pkg upgrade
-pkg install python postgresql libpq clang git
-
-# start postgres
-initdb $PREFIX/var/lib/postgresql   # first time only
-pg_ctl -D $PREFIX/var/lib/postgresql start
-createuser -P diettracker           # set a password, matches .env DB_PASSWORD
-createdb -O diettracker diettracker
+pkg install python postgresql git
 
 cd diettracker
 python -m venv venv
@@ -39,14 +37,10 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-`requirements.txt` installs `psycopg[c]`, which compiles against the `libpq`/`clang`
-packages installed above (no prebuilt-wheel issues like `psycopg[binary]` has on
-Termux/ARM). If it still fails for any reason, fall back to the pure-Python driver:
-
-```bash
-pip uninstall psycopg
-pip install psycopg   # pure-python, slower but always works, still needs libpq installed
-```
+`requirements.txt` installs plain `psycopg` (pure-Python driver — no C compiling, no
+`pg_config` needed, avoids the missing-wheel/toolchain issues `psycopg[binary]` and
+`psycopg[c]` hit on Termux/ARM). It still loads the `libpq` shared library from the
+`postgresql` package above at runtime via ctypes.
 
 ```bash
 cp .env.example .env

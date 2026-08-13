@@ -1,7 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card"><h2>Overview</h2>
-  <p>{{ user_count }} registered users</p>
-  <p>{{ entry_count }} total entries logged</p>
+<div class="card" style="text-align: center; padding: 40px;">
+  <h1 style="font-size: 2.5rem; margin-bottom: 8px; color: #fff;">Welcome to DietTracker</h1>
+  <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 32px;">Manage your users and AI logs efficiently.</p>
+  
+  <div style="display: flex; gap: 24px; justify-content: center; flex-wrap: wrap;">
+    <div class="card" style="min-width: 200px; text-align: left; background: rgba(59, 130, 246, 0.1); border-color: rgba(59, 130, 246, 0.3);">
+      <h2 style="font-size: 1.1rem; color: #93c5fd; margin-bottom: 8px;">Total Users</h2>
+      <div style="font-size: 3rem; font-weight: 700; color: #fff;">{{ user_count }}</div>
+    </div>
+    
+    <div class="card" style="min-width: 200px; text-align: left; background: rgba(16, 185, 129, 0.1); border-color: rgba(16, 185, 129, 0.3);">
+      <h2 style="font-size: 1.1rem; color: #6ee7b7; margin-bottom: 8px;">Total Entries</h2>
+      <div style="font-size: 3rem; font-weight: 700; color: #fff;">{{ entry_count }}</div>
+    </div>
+  </div>
 </div>
 {% endblock %}

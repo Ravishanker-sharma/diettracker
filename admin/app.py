@@ -72,8 +72,13 @@ def create_app():
                 if telegram_id:
                     db.add(User(telegram_id=int(telegram_id), name=name or None))
                     db.commit()
-            all_users = db.query(User).order_by(User.id).all()
-        return render_template("users.html", users=all_users)
+            
+            search = request.args.get("search", "").strip()
+            query = db.query(User)
+            if search:
+                query = query.filter(User.name.ilike(f"%{search}%"))
+            all_users = query.order_by(User.id).all()
+        return render_template("users.html", users=all_users, search=search)
 
     @app.route("/users/<int:user_id>/toggle", methods=["POST"])
     @login_required

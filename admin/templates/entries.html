@@ -1,16 +1,32 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Entries (latest 200)</h2>
-<table>
-  <tr><th>Date</th><th>User</th><th>Status</th><th>Message</th><th>AI Response</th></tr>
-  {% for e in entries %}
-  <tr>
-    <td>{{ e.entry_date }}</td>
-    <td>{{ e.user.name or e.user.telegram_id }}</td>
-    <td><span class="badge {{ e.status }}">{{ e.status }}</span></td>
-    <td style="max-width:220px">{{ e.user_message or "-" }}</td>
-    <td style="max-width:280px">{{ e.ai_response or "-" }}</td>
-  </tr>
-  {% endfor %}
-</table>
+<div class="card" style="padding-bottom: 16px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h2 style="margin: 0;">Recent Entries</h2>
+  </div>
+  <div class="table-container">
+    <table>
+      <tr><th>Date</th><th>User</th><th>Status</th><th>Prompt sent</th><th>Message</th><th>AI response</th></tr>
+      {% for e in entries %}
+      <tr>
+        <td style="white-space: nowrap;">{{ e.entry_date }}</td>
+        <td>{{ e.user.name or e.user.telegram_id }}</td>
+        <td>
+          <span class="badge {{ 'processed' if e.status == 'processed' else 'pending' }}">{{ e.status }}</span>
+        </td>
+        <td style="font-size:12px; color:var(--text-muted);">{{ e.prompt_sent_at.strftime('%H:%M') if e.prompt_sent_at else '-' }}</td>
+        <td style="max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="{{ e.user_message or '' }}">
+          {{ e.user_message or '-' }}
+        </td>
+        <td style="max-width:300px; font-size:13px; line-height: 1.4;">
+          {{ e.ai_response or '-' }}
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not entries %}
+      <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No entries found.</td></tr>
+      {% endif %}
+    </table>
+  </div>
+</div>
 {% endblock %}

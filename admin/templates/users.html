@@ -1,51 +1,77 @@
 {% extends "base.html" %}
 {% block content %}
-{% with messages = get_flashed_messages() %}
-  {% if messages %}
-  <div class="card">{% for m in messages %}<div>{{ m }}</div>{% endfor %}</div>
-  {% endif %}
-{% endwith %}
-<div class="card">
-  <h2>Add user</h2>
-  <form method="post">
-    <p>Telegram ID<input type="text" name="telegram_id" required></p>
-    <p>Name<input type="text" name="name"></p>
-    <button type="submit">Add</button>
-  </form>
-  <p style="font-size:12px;color:#666">Tip: user can also self-register by sending /start to the bot.</p>
+
+<div class="card" style="display: flex; gap: 24px; align-items: flex-end; flex-wrap: wrap;">
+  <div style="flex-grow: 1;">
+    <h2 style="margin-top: 0;">Add user</h2>
+    <form method="post" class="inline" style="display: flex; gap: 12px; align-items: flex-end; width: 100%;">
+      <div style="flex: 1;">
+        <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Telegram ID</label>
+        <input type="text" name="telegram_id" required>
+      </div>
+      <div style="flex: 1;">
+        <label style="display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Name</label>
+        <input type="text" name="name">
+      </div>
+      <button type="submit" style="padding: 10px 24px;">Add User</button>
+    </form>
+    <p style="font-size:12px; color:var(--text-muted); margin: 8px 0 0;">Tip: users can also self-register by sending /start to the bot.</p>
+  </div>
 </div>
 
-<table>
-  <tr><th>ID</th><th>Telegram ID</th><th>Name</th><th>Active</th><th></th><th></th><th>Send message</th><th></th></tr>
-  {% for u in users %}
-  <tr>
-    <td>{{ u.id }}</td>
-    <td>{{ u.telegram_id }}</td>
-    <td>
-      <form class="inline" method="post" action="{{ url_for('edit_user', user_id=u.id) }}" style="display:flex; gap:4px;">
-        <input type="text" name="name" value="{{ u.name or '' }}" maxlength="20" style="width:110px">
-        <button class="small" type="submit">Save</button>
-      </form>
-    </td>
-    <td>{{ "Yes" if u.is_active else "No" }}</td>
-    <td>
-      <form class="inline" method="post" action="{{ url_for('toggle_user', user_id=u.id) }}">
-        <button class="small" type="submit">{{ "Deactivate" if u.is_active else "Activate" }}</button>
-      </form>
-    </td>
-    <td>
-      <form class="inline" method="post" action="{{ url_for('delete_user', user_id=u.id) }}"
-            onsubmit="return confirm('Delete this user and all their entries? This cannot be undone.');">
-        <button class="small" type="submit" style="background:#dc2626">Delete</button>
-      </form>
-    </td>
-    <td>
-      <form class="inline" method="post" action="{{ url_for('message_user', user_id=u.id) }}" style="display:flex; gap:4px;">
-        <input type="text" name="text" placeholder="Custom message..." required style="width:180px">
-        <button class="small" type="submit">Send</button>
-      </form>
-    </td>
-  </tr>
-  {% endfor %}
-</table>
+<div class="card" style="padding-bottom: 16px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+    <h2 style="margin: 0;">Manage Users</h2>
+    <form method="get" class="inline" style="display: flex; gap: 8px;">
+      <input type="text" name="search" value="{{ search or '' }}" placeholder="Search by name..." style="width: 250px;">
+      <button type="submit">Search</button>
+      {% if search %}
+        <a href="{{ url_for('users') }}" style="padding: 10px 18px; border-radius: 8px; background: rgba(255,255,255,0.1); color: #fff; text-decoration: none; font-size: 14px;">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <tr><th>ID</th><th>Telegram ID</th><th>Name</th><th>Active</th><th>Status</th><th>Send message</th><th>Action</th></tr>
+      {% for u in users %}
+      <tr>
+        <td style="color: var(--text-muted);">#{{ u.id }}</td>
+        <td>{{ u.telegram_id }}</td>
+        <td>
+          <form class="inline" method="post" action="{{ url_for('edit_user', user_id=u.id) }}">
+            <input type="text" name="name" value="{{ u.name or '' }}" maxlength="20" style="width:130px; padding: 6px 10px;">
+            <button class="small" type="submit">Save</button>
+          </form>
+        </td>
+        <td>
+          <span class="badge {{ 'processed' if u.is_active else 'pending' }}">{{ "Active" if u.is_active else "Inactive" }}</span>
+        </td>
+        <td>
+          <form class="inline" method="post" action="{{ url_for('toggle_user', user_id=u.id) }}">
+            <button class="small {{ 'danger' if u.is_active else '' }}" type="submit">
+              {{ "Deactivate" if u.is_active else "Activate" }}
+            </button>
+          </form>
+        </td>
+        <td>
+          <form class="inline" method="post" action="{{ url_for('message_user', user_id=u.id) }}">
+            <input type="text" name="text" placeholder="Custom message..." required style="width:160px; padding: 6px 10px;">
+            <button class="small" type="submit">Send</button>
+          </form>
+        </td>
+        <td>
+          <form class="inline" method="post" action="{{ url_for('delete_user', user_id=u.id) }}"
+                onsubmit="return confirm('Delete this user and all their entries? This cannot be undone.');">
+            <button class="small danger" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not users %}
+      <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">No users found.</td></tr>
+      {% endif %}
+    </table>
+  </div>
+</div>
 {% endblock %}

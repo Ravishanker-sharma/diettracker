@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     telegram_id     BIGINT UNIQUE NOT NULL,
     name            TEXT,
     awaiting_name   BOOLEAN NOT NULL DEFAULT TRUE,
-    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active       BOOLEAN NOT NULL DEFAULT FALSE,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -38,13 +38,23 @@ CREATE TABLE IF NOT EXISTS settings (
 
 -- seed defaults (admin can edit these from the website)
 INSERT INTO settings (key, value) VALUES
-    ('ai_model', 'gpt-4o-mini'),
-    ('ai_api_base', 'https://api.openai.com/v1/chat/completions'),
+    ('ai_model', 'gemini-1.5-flash'),
     ('ai_api_key', ''),
     ('ai_prompt_template',
      'You are a nutrition and fitness coach. A user logged the following for today:\n\n{message}\n\nGive a short (under 120 words) friendly summary of what they ate/did, flag anything notably unhealthy, and one actionable tip for tomorrow.'),
     ('prompt_hour_ist', '21'),
     ('prompt_minute_ist', '0'),
     ('reminder_hour_ist', '22'),
-    ('reminder_minute_ist', '0')
+    ('reminder_minute_ist', '0'),
+    ('msg_daily_prompt', 'Evening! What did you eat today, any exercise, and other activities? Reply with one message covering all of it.'),
+    ('msg_reminder', 'Reminder: haven''t heard from you today — what did you eat / any exercise or activities?'),
+    ('msg_welcome', 'Welcome back, {name}! Every evening I''ll ask what you ate, any exercise, and other activities — just reply in one message and I''ll log + summarize it for you.\n\nUse /today anytime to see today''s summary.'),
+    ('msg_first_welcome', 'Welcome! What should I call you? (max {MAX_NAME_LENGTH} characters)'),
+    ('msg_inactive', 'Your account is pending activation by an admin.'),
+    ('msg_already_logged', 'You''ve already submitted your log for today.'),
+    ('msg_help', 'Available commands:
+/start - Register with the bot
+/today - Get today''s summary
+/date YYYY-MM-DD - Get summary for a specific date
+/help - Show this message')
 ON CONFLICT (key) DO NOTHING;

@@ -157,7 +157,7 @@ def create_app():
         from bot.ai import run_ai
         with SessionLocal() as db:
             try:
-                response = run_ai(db, "This is a connection test. Please reply with only the word 'OK'.")
+                response = run_ai(db, "This is a connection test. Please reply with only the word 'OK'.", raise_error=True)
                 flash(f"AI Connection Test Successful! Response: {response}")
             except Exception as e:
                 flash(f"AI Connection Test Failed: {str(e)}")

@@ -1,7 +1,7 @@
 import datetime as dt
 import logging
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, ReplyKeyboardMarkup, Update
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -22,6 +22,13 @@ IST = pytz.timezone(config.TIMEZONE)
 MAX_NAME_LENGTH = 20
 
 HISTORY_BUTTON = InlineKeyboardMarkup([[InlineKeyboardButton("📊 View today's summary", callback_data="history")]])
+MAIN_MENU = ReplyKeyboardMarkup(
+    [
+        ["✍️ Log Meal", "📊 Today's Summary"],
+        ["⚙️ Profile Settings", "❓ Help"],
+    ],
+    resize_keyboard=True
+)
 
 
 def today_ist() -> dt.date:
@@ -48,7 +55,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     else:
         await update.message.reply_text(
-            msg_welcome.format(name=user.name)
+            msg_welcome.format(name=user.name),
+            reply_markup=MAIN_MENU
         )
 
 
@@ -82,9 +90,12 @@ async def send_history(telegram_id: int, reply_fn):
 
 
 async def help_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    with SessionLocal() as session:
-        msg_help = get_setting(session, "msg_help", "Available commands:\n/start - Register with the bot\n/today - Get today's summary\n/date YYYY-MM-DD - Get summary for a specific date\n/help - Show this message")
-    await update.message.reply_text(msg_help)
+    keyboard = [
+        [InlineKeyboardButton("📖 View Commands", callback_data="help_commands")],
+        [InlineKeyboardButton("👤 My Profile", callback_data="help_profile")]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    await update.message.reply_text("How can I help you today?", reply_markup=reply_markup)
 
 
 async def date_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -116,7 +127,119 @@ async def date_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await update.message.reply_text(f"Summary for {query_date}:\n\n{entry.ai_response}")
         else:
             await update.message.reply_text(f"Got your entry for {query_date}, but it hasn't been processed yet.")
+async def update_metric_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE, metric_name: str, type_func):
+    if not context.args:
+        await update.message.reply_text(f"Please provide your {metric_name}. Example: /{metric_name} 25")
+        return
+    
+    val_str = context.args[0]
+    try:
+        val = type_func(val_str)
+    except ValueError:
+        await update.message.reply_text(f"Invalid {metric_name}. Please provide a valid number.")
+        return
+        
+    keyboard = [
+        [
+            InlineKeyboardButton("✅ Yes", callback_data=f"update_{metric_name}_{val}"),
+            InlineKeyboardButton("❌ No", callback_data=f"update_{metric_name}_cancel")
+        ]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    await update.message.reply_text(f"Are you sure you want to update your {metric_name} to {val}?", reply_markup=reply_markup)
 
+
+async def age_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update_metric_cmd(update, context, "age", int)
+
+async def weight_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update_metric_cmd(update, context, "weight", float)
+
+async def height_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update_metric_cmd(update, context, "height", float)
+
+
+async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    data = query.data
+    
+    if data == "history":
+        await send_history(update.effective_user.id, query.message.reply_text)
+        return
+        
+    if data.startswith("update_"):
+        parts = data.split("_")
+        metric_name = parts[1]
+        val_str = parts[2]
+        if val_str == "cancel":
+            await query.edit_message_text("Update cancelled.")
+            return
+        with SessionLocal() as session:
+            user = session.query(User).filter_by(telegram_id=update.effective_user.id).one_or_none()
+            if not user: return
+            if metric_name == "age": user.age = int(val_str)
+            elif metric_name == "weight": user.weight = float(val_str)
+            elif metric_name == "height": user.height = float(val_str)
+            session.commit()
+            await query.edit_message_text(f"Successfully updated your {metric_name} to {val_str}.")
+        return
+
+    if data.startswith("profile_set_"):
+        metric = data.replace("profile_set_", "")
+        with SessionLocal() as session:
+            user = session.query(User).filter_by(telegram_id=update.effective_user.id).one_or_none()
+            if user:
+                user.awaiting_state = metric
+                session.commit()
+                await query.edit_message_text(f"Please type your new {metric}:")
+        return
+        
+    if data == "daily_skip":
+        with SessionLocal() as session:
+            user = session.query(User).filter_by(telegram_id=update.effective_user.id).one_or_none()
+            if user:
+                entry = session.query(Entry).filter_by(user_id=user.id, entry_date=today_ist()).one_or_none()
+                if entry:
+                    entry.status = "skipped"
+                    session.commit()
+                    await query.edit_message_text("Okay, skipping your log for today!")
+        return
+
+    if data == "daily_fast":
+        with SessionLocal() as session:
+            user = session.query(User).filter_by(telegram_id=update.effective_user.id).one_or_none()
+            if user:
+                entry = session.query(Entry).filter_by(user_id=user.id, entry_date=today_ist()).one_or_none()
+                if entry:
+                    entry.user_message = "I fasted today."
+                    entry.ai_response = "Great job sticking to your fast! Make sure to stay hydrated."
+                    entry.status = "processed"
+                    entry.processed_at = dt.datetime.now(dt.timezone.utc)
+                    session.commit()
+                    await query.edit_message_text("Great job sticking to your fast! Make sure to stay hydrated.")
+        return
+        
+    if data == "help_commands":
+        with SessionLocal() as session:
+            msg = get_setting(session, "msg_help", "Available commands:\n/start - Register with the bot\n/today - Get today's summary\n/date YYYY-MM-DD - Get summary for a specific date\n/help - Show this message")
+        await query.edit_message_text(msg)
+        return
+        
+    if data == "help_profile":
+        with SessionLocal() as session:
+            user = session.query(User).filter_by(telegram_id=update.effective_user.id).one_or_none()
+            if user:
+                keyboard = [
+                    [InlineKeyboardButton("Set Age", callback_data="profile_set_age")],
+                    [InlineKeyboardButton("Set Weight", callback_data="profile_set_weight")],
+                    [InlineKeyboardButton("Set Height", callback_data="profile_set_height")]
+                ]
+                await query.edit_message_text(
+                    f"Current Profile:\nAge: {user.age or 'Not set'}\nWeight: {user.weight or 'Not set'}kg\nHeight: {user.height or 'Not set'}ft",
+                    reply_markup=InlineKeyboardMarkup(keyboard)
+                )
+        return
 
 # ---------- free-text intake ----------
 
@@ -138,14 +261,82 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
 
         if user.awaiting_name:
-            name = text.strip()[:MAX_NAME_LENGTH]
-            user.name = name
+            parts = text.strip().split()
+            if len(parts) == 4:
+                try:
+                    name = parts[0][:MAX_NAME_LENGTH]
+                    age = int(parts[1])
+                    weight = float(parts[2])
+                    height = float(parts[3])
+                    
+                    user.name = name
+                    user.age = age
+                    user.weight = weight
+                    user.height = height
+                    user.awaiting_name = False
+                    
+                    msg_welcome = get_setting(session, "msg_welcome", "Welcome back, {name}! Every evening I'll ask what you ate, any exercise, and other activities — just reply in one message and I'll log + summarize it for you.\n\nUse /today anytime to see today's summary.")
+                    session.commit()
+                    await update.message.reply_text(
+                        msg_welcome.format(name=name)
+                    )
+                    return
+                except ValueError:
+                    pass
+            
+            # Fallback if parsing fails or parts length is not 4
+            user.name = text.strip()[:MAX_NAME_LENGTH]
             user.awaiting_name = False
             msg_welcome = get_setting(session, "msg_welcome", "Welcome back, {name}! Every evening I'll ask what you ate, any exercise, and other activities — just reply in one message and I'll log + summarize it for you.\n\nUse /today anytime to see today's summary.")
             session.commit()
+            
+            keyboard = [
+                [InlineKeyboardButton("Set Age", callback_data="profile_set_age")],
+                [InlineKeyboardButton("Set Weight", callback_data="profile_set_weight")],
+                [InlineKeyboardButton("Set Height", callback_data="profile_set_height")]
+            ]
             await update.message.reply_text(
-                msg_welcome.format(name=name)
+                f"I saved your name as {user.name}, but I couldn't parse your age/weight/height.\n\n"
+                + msg_welcome.format(name=user.name),
+                reply_markup=MAIN_MENU
             )
+            await update.message.reply_text(
+                "Please set your metrics below:", reply_markup=InlineKeyboardMarkup(keyboard)
+            )
+            return
+
+        if user.awaiting_state:
+            state = user.awaiting_state
+            try:
+                if state == "age": user.age = int(text.strip())
+                elif state == "weight": user.weight = float(text.strip())
+                elif state == "height": user.height = float(text.strip())
+                user.awaiting_state = None
+                session.commit()
+                await update.message.reply_text(f"Successfully updated your {state}.", reply_markup=MAIN_MENU)
+            except ValueError:
+                await update.message.reply_text(f"Please enter a valid number for {state}.")
+            return
+
+        if text == "✍️ Log Meal":
+            await update.message.reply_text("Please type out what you ate today, any exercise, and other activities:", reply_markup=MAIN_MENU)
+            return
+        elif text == "📊 Today's Summary":
+            await today_cmd(update, context)
+            return
+        elif text == "⚙️ Profile Settings":
+            keyboard = [
+                [InlineKeyboardButton("Set Age", callback_data="profile_set_age")],
+                [InlineKeyboardButton("Set Weight", callback_data="profile_set_weight")],
+                [InlineKeyboardButton("Set Height", callback_data="profile_set_height")]
+            ]
+            await update.message.reply_text(
+                f"Current Profile:\nAge: {user.age or 'Not set'}\nWeight: {user.weight or 'Not set'}kg\nHeight: {user.height or 'Not set'}ft",
+                reply_markup=InlineKeyboardMarkup(keyboard)
+            )
+            return
+        elif text == "❓ Help":
+            await help_cmd(update, context)
             return
 
         date = today_ist()
@@ -166,7 +357,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         await update.message.reply_text("Got it — processing your summary...")
 
-        ai_response = run_ai(session, text)
+        ai_response = run_ai(session, text, user=user)
 
         entry.ai_response = ai_response
         entry.status = "processed"
@@ -191,10 +382,17 @@ async def send_daily_prompt(context: ContextTypes.DEFAULT_TYPE):
             session.commit()
             
             msg = get_setting(session, "msg_daily_prompt", "Evening! What did you eat today, any exercise, and other activities? Reply with one message covering all of it.")
+            keyboard = [
+                [
+                    InlineKeyboardButton("🧊 I Fasted Today", callback_data="daily_fast"),
+                    InlineKeyboardButton("⏭️ Skip Today", callback_data="daily_skip")
+                ]
+            ]
             try:
                 await context.bot.send_message(
                     chat_id=user.telegram_id,
                     text=msg,
+                    reply_markup=InlineKeyboardMarkup(keyboard)
                 )
             except Exception:
                 log.exception("Failed to message user %s", user.telegram_id)
@@ -249,7 +447,10 @@ def main():
     app.add_handler(CommandHandler("today", today_cmd))
     app.add_handler(CommandHandler("help", help_cmd))
     app.add_handler(CommandHandler("date", date_cmd))
-    app.add_handler(CallbackQueryHandler(history_callback, pattern="^history$"))
+    app.add_handler(CommandHandler("age", age_cmd))
+    app.add_handler(CommandHandler("weight", weight_cmd))
+    app.add_handler(CommandHandler("height", height_cmd))
+    app.add_handler(CallbackQueryHandler(button_callback))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     schedule_jobs(app)

@@ -9,13 +9,25 @@ from db import get_setting
 log = logging.getLogger(__name__)
 
 
-def run_ai(session, user_message: str, raise_error: bool = False) -> str:
+def run_ai(session, user_message: str, raise_error: bool = False, user=None) -> str:
     """Call Gemini AI endpoint configured in the settings table."""
     api_key = get_setting(session, "ai_api_key")
-    model = get_setting(session, "ai_model", "gemini-1.5-flash")
-    prompt_template = get_setting(session, "ai_prompt_template", "{message}")
+    model = get_setting(session, "ai_model", "gemini-3.5-flash")
+    prompt_template = get_setting(session, "ai_prompt_template", "You are a nutrition and fitness coach.")
 
-    prompt = prompt_template.format(message=user_message)
+    prompt = prompt_template
+    if user:
+        metrics = []
+        if user.age:
+            metrics.append(f"Age: {user.age}")
+        if user.weight:
+            metrics.append(f"Weight: {user.weight}kg")
+        if user.height:
+            metrics.append(f"Height: {user.height}ft")
+        if metrics:
+            prompt += f"\n\nUser Profile - {', '.join(metrics)}"
+            
+    prompt += f"\n\nMessage from user : {user_message}"
 
     try:
         client = genai.Client(api_key=api_key)

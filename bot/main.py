@@ -156,7 +156,7 @@ async def weight_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update_metric_cmd(update, context, "weight", float)
 
 async def height_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update_metric_cmd(update, context, "height", float)
+    await update_metric_cmd(update, context, "height", str)
 
 
 async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -169,7 +169,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
         
     if data.startswith("update_"):
-        parts = data.split("_")
+        parts = data.split("_", 2)
         metric_name = parts[1]
         val_str = parts[2]
         if val_str == "cancel":
@@ -180,7 +180,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if not user: return
             if metric_name == "age": user.age = int(val_str)
             elif metric_name == "weight": user.weight = float(val_str)
-            elif metric_name == "height": user.height = float(val_str)
+            elif metric_name == "height": user.height = val_str
             session.commit()
             await query.edit_message_text(f"Successfully updated your {metric_name} to {val_str}.")
         return
@@ -261,61 +261,70 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
 
         if user.awaiting_name:
-            parts = text.strip().split()
-            if len(parts) == 4:
-                try:
-                    name = parts[0][:MAX_NAME_LENGTH]
-                    age = int(parts[1])
-                    weight = float(parts[2])
-                    height = float(parts[3])
-                    
-                    user.name = name
-                    user.age = age
-                    user.weight = weight
-                    user.height = height
-                    user.awaiting_name = False
-                    
-                    msg_welcome = get_setting(session, "msg_welcome", "Welcome back, {name}! Every evening I'll ask what you ate, any exercise, and other activities — just reply in one message and I'll log + summarize it for you.\n\nUse /today anytime to see today's summary.")
-                    session.commit()
-                    await update.message.reply_text(
-                        msg_welcome.format(name=name)
-                    )
-                    return
-                except ValueError:
-                    pass
-            
-            # Fallback if parsing fails or parts length is not 4
             user.name = text.strip()[:MAX_NAME_LENGTH]
             user.awaiting_name = False
-            msg_welcome = get_setting(session, "msg_welcome", "Welcome back, {name}! Every evening I'll ask what you ate, any exercise, and other activities — just reply in one message and I'll log + summarize it for you.\n\nUse /today anytime to see today's summary.")
+            user.awaiting_state = "onboard_age"
             session.commit()
-            
-            keyboard = [
-                [InlineKeyboardButton("Set Age", callback_data="profile_set_age")],
-                [InlineKeyboardButton("Set Weight", callback_data="profile_set_weight")],
-                [InlineKeyboardButton("Set Height", callback_data="profile_set_height")]
-            ]
-            await update.message.reply_text(
-                f"I saved your name as {user.name}, but I couldn't parse your age/weight/height.\n\n"
-                + msg_welcome.format(name=user.name),
-                reply_markup=MAIN_MENU
-            )
-            await update.message.reply_text(
-                "Please set your metrics below:", reply_markup=InlineKeyboardMarkup(keyboard)
-            )
+            await update.message.reply_text(f"Great to meet you, {user.name}! To help the AI give you better advice, what is your age? (or type 'skip')")
             return
 
         if user.awaiting_state:
             state = user.awaiting_state
+            
+            if text.strip().lower() == "skip":
+                if state == "onboard_age":
+                    user.awaiting_state = "onboard_weight"
+                    session.commit()
+                    await update.message.reply_text("Got it! What is your weight in kg? (or type 'skip')")
+                elif state == "onboard_weight":
+                    user.awaiting_state = "onboard_height"
+                    session.commit()
+                    await update.message.reply_text("Finally, what is your height? (e.g., 5'10 or 175cm) (or type 'skip')")
+                elif state == "onboard_height":
+                    user.awaiting_state = None
+                    session.commit()
+                    msg_welcome = get_setting(session, "msg_welcome", "Welcome back, {name}! Every evening I'll ask what you ate, any exercise, and other activities — just reply in one message and I'll log + summarize it for you.\n\nUse /today anytime to see today's summary.")
+                    await update.message.reply_text(
+                        "All set! Here is your menu.\n\n" + msg_welcome.format(name=user.name),
+                        reply_markup=MAIN_MENU
+                    )
+                return
+
             try:
-                if state == "age": user.age = int(text.strip())
-                elif state == "weight": user.weight = float(text.strip())
-                elif state == "height": user.height = float(text.strip())
+                if state == "onboard_age" or state == "age": 
+                    user.age = int(text.strip())
+                    if state == "onboard_age":
+                        user.awaiting_state = "onboard_weight"
+                        session.commit()
+                        await update.message.reply_text("Got it! What is your weight in kg? (or type 'skip')")
+                        return
+                elif state == "onboard_weight" or state == "weight": 
+                    user.weight = float(text.strip())
+                    if state == "onboard_weight":
+                        user.awaiting_state = "onboard_height"
+                        session.commit()
+                        await update.message.reply_text("Finally, what is your height? (e.g., 5'10 or 175cm) (or type 'skip')")
+                        return
+                elif state == "onboard_height" or state == "height": 
+                    user.height = text.strip()
+                    if state == "onboard_height":
+                        user.awaiting_state = None
+                        session.commit()
+                        msg_welcome = get_setting(session, "msg_welcome", "Welcome back, {name}! Every evening I'll ask what you ate, any exercise, and other activities — just reply in one message and I'll log + summarize it for you.\n\nUse /today anytime to see today's summary.")
+                        await update.message.reply_text(
+                            "All set! Here is your menu.\n\n" + msg_welcome.format(name=user.name),
+                            reply_markup=MAIN_MENU
+                        )
+                        return
+                        
+                # For non-onboard states
                 user.awaiting_state = None
                 session.commit()
-                await update.message.reply_text(f"Successfully updated your {state}.", reply_markup=MAIN_MENU)
+                metric_display = state.replace("onboard_", "")
+                await update.message.reply_text(f"Successfully updated your {metric_display}.", reply_markup=MAIN_MENU)
             except ValueError:
-                await update.message.reply_text(f"Please enter a valid number for {state}.")
+                metric_display = state.replace("onboard_", "")
+                await update.message.reply_text(f"Please enter a valid number for {metric_display}.")
             return
 
         if text == "✍️ Log Meal":

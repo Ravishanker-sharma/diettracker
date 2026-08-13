@@ -30,7 +30,7 @@ class User(Base):
     name: Mapped[Optional[str]] = mapped_column(String)
     age: Mapped[Optional[int]] = mapped_column()
     weight: Mapped[Optional[float]] = mapped_column()
-    height: Mapped[Optional[float]] = mapped_column()
+    height: Mapped[Optional[str]] = mapped_column(String)
     awaiting_state: Mapped[Optional[str]] = mapped_column(String)
     awaiting_name: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

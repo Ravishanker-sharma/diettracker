@@ -23,7 +23,7 @@ def run_ai(session, user_message: str, raise_error: bool = False, user=None) -> 
         if user.weight:
             metrics.append(f"Weight: {user.weight}kg")
         if user.height:
-            metrics.append(f"Height: {user.height}ft")
+            metrics.append(f"Height: {user.height}")
         if metrics:
             prompt += f"\n\nUser Profile - {', '.join(metrics)}"
             

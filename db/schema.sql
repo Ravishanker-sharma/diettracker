@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     name            TEXT,
     age             INTEGER,
     weight          FLOAT,
-    height          FLOAT,
+    height          TEXT,
     awaiting_state  TEXT,
     awaiting_name   BOOLEAN NOT NULL DEFAULT TRUE,
     is_active       BOOLEAN NOT NULL DEFAULT FALSE,
@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS awaiting_name BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS age INTEGER;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS weight FLOAT;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS height FLOAT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS height TEXT;
+ALTER TABLE users ALTER COLUMN height TYPE TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS awaiting_state TEXT;
 UPDATE users SET awaiting_name = FALSE WHERE name IS NOT NULL;
 
@@ -58,7 +59,7 @@ Give a short (under 120 words) friendly summary of what the user ate/did, flag a
     ('msg_daily_prompt', 'Evening! What did you eat today, any exercise, and other activities? Reply with one message covering all of it.'),
     ('msg_reminder', 'Reminder: haven''t heard from you today — what did you eat / any exercise or activities?'),
     ('msg_welcome', 'Welcome back, {name}! Every evening I''ll ask what you ate, any exercise, and other activities — just reply in one message and I''ll log + summarize it for you.\n\nUse /today anytime to see today''s summary.'),
-    ('msg_first_welcome', 'Welcome! Please reply with your Name, Age (years), Weight (kg), and Height (feet) separated by spaces. Example: John 25 70 5.8'),
+    ('msg_first_welcome', 'Welcome! What should I call you? (max {MAX_NAME_LENGTH} characters)'),
     ('msg_inactive', 'Your account is pending activation by an admin.'),
     ('msg_already_logged', 'You''ve already submitted your log for today.'),
     ('msg_help', 'Available commands:

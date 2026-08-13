@@ -147,8 +147,21 @@ def create_app():
                     else:
                         db.add(Setting(key=key, value=value))
                 db.commit()
+                flash("Settings saved successfully.")
             all_settings = db.query(Setting).order_by(Setting.key).all()
         return render_template("settings.html", settings=all_settings)
+
+    @app.route("/settings/test-ai", methods=["POST"])
+    @login_required
+    def test_ai():
+        from bot.ai import run_ai
+        with SessionLocal() as db:
+            try:
+                response = run_ai(db, "This is a connection test. Please reply with only the word 'OK'.")
+                flash(f"AI Connection Test Successful! Response: {response}")
+            except Exception as e:
+                flash(f"AI Connection Test Failed: {str(e)}")
+        return redirect(url_for("settings"))
 
     return app
 

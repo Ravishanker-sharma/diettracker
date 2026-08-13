@@ -14,9 +14,11 @@
       {% endif %}
     </div>
     {% endfor %}
-    <div style="margin-top: 16px;">
-      <button type="submit" style="width: 100%; padding: 12px;">Save Settings</button>
+    <div style="margin-top: 16px; display: flex; gap: 12px;">
+      <button type="submit" style="flex: 1; padding: 12px;">Save Settings</button>
+      <button type="submit" form="test_ai_form" style="padding: 12px; background: var(--success); color: #fff; width: auto;">Test AI Connection</button>
     </div>
   </form>
+  <form id="test_ai_form" action="{{ url_for('test_ai') }}" method="post" style="display: none;"></form>
 </div>
 {% endblock %}
